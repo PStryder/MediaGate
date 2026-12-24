@@ -1,0 +1,850 @@
+{
+  "tools": [
+    {
+      "name": "mediagate.health",
+      "description": "Report readiness, versions, source types, delivery formats, feature flags and limits. Read only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mediagate.open",
+      "description": "Resolve a granted source, bind its version and start an expiring read session. Optionally return a bounded preview.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "expected_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "preview_budget": {
+            "type": "object",
+            "properties": {
+              "max_frames": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 120
+              },
+              "max_bytes": {
+                "type": "integer",
+                "minimum": 2048,
+                "maximum": 16777216
+              },
+              "deadline_ms": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 30000
+              },
+              "max_edge_px": {
+                "type": "integer",
+                "minimum": 64,
+                "maximum": 4096
+              },
+              "max_audio_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 60000
+              },
+              "max_text_chars": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 16000
+              }
+            },
+            "required": [
+              "max_frames",
+              "max_bytes",
+              "deadline_ms"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "source_ref",
+          "request_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mediagate.describe",
+      "description": "Page through tracks, index coverage, gaps, retained ranges and optional timeline landmarks.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "window": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start_us": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "end_us": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "start_us",
+                  "end_us"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "anchor_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "from_us": {
+                    "type": "integer",
+                    "minimum": -86400000000,
+                    "maximum": 86400000000
+                  },
+                  "to_us": {
+                    "type": "integer",
+                    "minimum": -86400000000,
+                    "maximum": 86400000000
+                  }
+                },
+                "required": [
+                  "anchor_id",
+                  "from_us",
+                  "to_us"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mediagate.mark",
+      "description": "Record an expiring playhead anchor supplied by the authorized player at the time of the user event.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "epoch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "event_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "pts_us": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "uncertainty_us": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pin_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120000,
+            "description": "Requested retention time from this event for the available lookback interval, subject to policy."
+          }
+        },
+        "required": [
+          "session_id",
+          "epoch",
+          "event_id",
+          "pts_us",
+          "uncertainty_us",
+          "captured_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mediagate.search",
+      "description": "Rank candidate intervals within explicit sessions. Return coordinates, evidence types and index coverage.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "minItems": 1,
+            "maxItems": 8
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "shots",
+                "captions",
+                "speech",
+                "ocr",
+                "visual",
+                "sound"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "start_us": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "end_us": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "start_us",
+              "end_us"
+            ],
+            "additionalProperties": false
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "session_ids",
+          "query",
+          "channels",
+          "limit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mediagate.observe",
+      "description": "Sample one or more windows with a shared budget. Continue a frozen query with a cursor alone.",
+      "inputSchema": {
+        "type": "object",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "views": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "session_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "window": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "start_us": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "end_us": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "start_us",
+                            "end_us"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "anchor_id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 512
+                            },
+                            "from_us": {
+                              "type": "integer",
+                              "minimum": -86400000000,
+                              "maximum": 86400000000
+                            },
+                            "to_us": {
+                              "type": "integer",
+                              "minimum": -86400000000,
+                              "maximum": 86400000000
+                            }
+                          },
+                          "required": [
+                            "anchor_id",
+                            "from_us",
+                            "to_us"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "track_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "roi": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "y": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "w": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "exclusiveMinimum": 0
+                        },
+                        "h": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "y",
+                        "w",
+                        "h"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "offset_us": {
+                      "type": "integer",
+                      "minimum": -86400000000,
+                      "maximum": 86400000000,
+                      "description": "Add this signed offset to source PTS to align a view on the comparison timeline. Defaults to zero."
+                    }
+                  },
+                  "required": [
+                    "session_id",
+                    "window"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 4
+              },
+              "modalities": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "frames",
+                    "audio",
+                    "transcript",
+                    "waveform",
+                    "ocr"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 5,
+                "uniqueItems": true
+              },
+              "sampling": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "uniform",
+                          "scene",
+                          "native"
+                        ],
+                        "description": "Use native for all frames, uniform for even spacing or scene for shot-aware coverage."
+                      }
+                    },
+                    "required": [
+                      "mode"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "at"
+                        ]
+                      },
+                      "pts_us": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "minItems": 1,
+                        "maxItems": 120
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "pts_us"
+                    ],
+                    "additionalProperties": false
+                  }
+                ],
+                "description": "Applies to visual samples. Use uniform with max_frames=0 for audio or transcript only."
+              },
+              "budget": {
+                "type": "object",
+                "properties": {
+                  "max_frames": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120
+                  },
+                  "max_bytes": {
+                    "type": "integer",
+                    "minimum": 2048,
+                    "maximum": 16777216
+                  },
+                  "deadline_ms": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 30000
+                  },
+                  "max_edge_px": {
+                    "type": "integer",
+                    "minimum": 64,
+                    "maximum": 4096
+                  },
+                  "max_audio_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 60000
+                  },
+                  "max_text_chars": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16000
+                  }
+                },
+                "required": [
+                  "max_frames",
+                  "max_bytes",
+                  "deadline_ms"
+                ],
+                "additionalProperties": false,
+                "description": "Shared across all views. Byte ceiling applies to the serialized tool result."
+              },
+              "delivery": {
+                "type": "string",
+                "enum": [
+                  "inline",
+                  "reference",
+                  "auto"
+                ],
+                "default": "auto"
+              },
+              "allow_partial": {
+                "type": "boolean",
+                "default": false
+              }
+            },
+            "required": [
+              "views",
+              "modalities",
+              "sampling",
+              "budget"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "cursor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            },
+            "required": [
+              "cursor"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediagate.replay",
+      "description": "Reopen an observation using its manifest. Require identical bytes or allow a traceable reconstruction.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "manifest_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "reconstruct"
+            ]
+          },
+          "budget": {
+            "type": "object",
+            "properties": {
+              "max_frames": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 120
+              },
+              "max_bytes": {
+                "type": "integer",
+                "minimum": 2048,
+                "maximum": 16777216
+              },
+              "deadline_ms": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 30000
+              },
+              "max_edge_px": {
+                "type": "integer",
+                "minimum": 64,
+                "maximum": 4096
+              },
+              "max_audio_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 60000
+              },
+              "max_text_chars": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 16000
+              }
+            },
+            "required": [
+              "max_frames",
+              "max_bytes",
+              "deadline_ms"
+            ],
+            "additionalProperties": false
+          },
+          "delivery": {
+            "type": "string",
+            "enum": [
+              "inline",
+              "reference",
+              "auto"
+            ]
+          }
+        },
+        "required": [
+          "manifest_ref",
+          "mode",
+          "budget"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mediagate.follow",
+      "description": "Read a bounded batch of new events for an authorized session. Continue by cursor. Does not initiate an external callback.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "segment",
+                "index",
+                "gap",
+                "discontinuity",
+                "ending"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "after_us": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "wait_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "session_id",
+          "events",
+          "limit",
+          "wait_ms"
+        ],
+        "additionalProperties": false,
+        "not": {
+          "required": [
+            "cursor",
+            "after_us"
+          ]
+        }
+      }
+    },
+    {
+      "name": "mediagate.prepare",
+      "description": "Produce a requested derivative within an admitted execution scope. May return a local job handle in standalone mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "start_us": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "end_us": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "start_us",
+              "end_us"
+            ],
+            "additionalProperties": false
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "index",
+              "clip",
+              "evidence"
+            ]
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "shots",
+                "captions",
+                "speech",
+                "ocr",
+                "visual",
+                "sound"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "manifest_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "session_id",
+          "request_id",
+          "product"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "product": {
+                "const": "clip"
+              }
+            },
+            "required": [
+              "window"
+            ]
+          },
+          {
+            "properties": {
+              "product": {
+                "const": "index"
+              }
+            },
+            "required": [
+              "channels"
+            ]
+          },
+          {
+            "properties": {
+              "product": {
+                "const": "evidence"
+              }
+            },
+            "required": [
+              "manifest_ref"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediagate.job",
+      "description": "Check or request cancellation of a standalone preparation job.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "status",
+              "cancel"
+            ]
+          }
+        },
+        "required": [
+          "job_id",
+          "action"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mediagate.close",
+      "description": "Release a session and any pins. Repeated calls by the same authorized caller are safe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
